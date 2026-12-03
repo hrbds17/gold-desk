@@ -78,18 +78,32 @@ function analyze(ltf,htf,now,events,labels,opts){
     const tp2=liq?liq.p:entry+d*3*dist;
     return{dir:d,entry,sl,tp1,tp2,dist,rr1:1.5,rr2:Math.abs(tp2-entry)/dist,tp2Liq:!!liq};
   }
+  // score d'entree sur 7 : combien de criteres independants soutiennent ce trade precis
+  function quality(d,onZone){
+    const mom=[F[5].d,F[6].d,F[7].d].filter(x=>x===d).length;
+    const checks=[
+      {label:"Tendance de fond "+labels.htf+" dans le sens du trade",ok:bias===d},
+      {label:"Structure "+labels.ltf+" dans le sens du trade",ok:st===d},
+      {label:"Prise de liquidit\u00e9 r\u00e9cente dans ce sens",ok:!!(sweepRecent&&sweepRecent.dir===d)},
+      {label:"Entr\u00e9e sur une zone OB ou FVG",ok:!!onZone},
+      {label:d===1?"Prix dans la moiti\u00e9 basse du range (discount)":"Prix dans la moiti\u00e9 haute du range (premium)",ok:pd===d},
+      {label:"Momentum d'accord (au moins 2 sur 3 : EMA, RSI, MACD)",ok:mom>=2},
+      {label:"Kill zone active",ok:!!ses.kz}];
+    const score=checks.filter(c=>c.ok).length;
+    return{score,max:7,tier:score>=6?"a":score>=4?"b":score===3?"c":"d",label:score>=6?"Tr\u00e8s bonne entr\u00e9e":score>=4?"Bonne entr\u00e9e":score===3?"Entr\u00e9e moyenne":score>=1?"Entr\u00e9e faible":"Entr\u00e9e tr\u00e8s faible",checks};
+  }
   let plan=null;const pdir=verdict==="buy"?1:verdict==="sell"?-1:0;
   if(pdir!==0){
     const cands=[];if(sweepRecent&&sweepRecent.dir===pdir)cands.push(sweepRecent.ext);
     const z=pdir===1?inDemand:inSupply;if(z)cands.push(pdir===1?z.lo:z.hi);
     const lastSw=(pdir===1?sw.lo:sw.hi).slice(-1)[0];if(lastSw)cands.push(lastSw.p);
-    plan=mk(pdir,p,cands);
+    plan=mk(pdir,p,cands);plan.q=quality(pdir,!!z);
   }
   function scen(d){
     const z=d===1?demand[0]:supply[0];let entry,cands,basis;
     if(z){entry=d===1?Math.min(z.hi,p):Math.max(z.lo,p);cands=[d===1?z.lo:z.hi];basis=(z.kind==="OB"?"Order block ":"FVG ")+z.lo.toFixed(2)+" \u2013 "+z.hi.toFixed(2)}
     else{const s=(d===1?sw.lo.filter(x=>x.p<p):sw.hi.filter(x=>x.p>p)).slice(-1)[0];if(!s)return null;entry=s.p;cands=[];basis=(d===1?"Creux ":"Sommet ")+s.p.toFixed(2)+" (liquidit\u00e9)"}
-    const o=mk(d,entry,cands);o.basis=basis;o.kind=z?z.kind:"LIQ";o.withTrend=bias===0?null:d===bias;o.atMarket=Math.abs(entry-p)<1e-9;return o;
+    const o=mk(d,entry,cands);o.basis=basis;o.kind=z?z.kind:"LIQ";o.withTrend=bias===0?null:d===bias;o.atMarket=Math.abs(entry-p)<1e-9;o.q=quality(d,!!z);return o;
   }
   const scenarios=[scen(1),scen(-1)].filter(Boolean).filter(x=>!(opts.trendOnly&&x.withTrend===false));
   if(plan){plan.kind="SIGNAL";plan.withTrend=bias===0?null:plan.dir===bias}
@@ -114,7 +128,7 @@ function backtest(ltf,htf,labels,opts){
     const tEnd=c.t+ls;while(hi<htf.length&&htf[hi].t+hs<=tEnd)hi++;
     const an=analyze(ltf.slice(Math.max(0,i-299),i+1),htf.slice(Math.max(0,hi-300),hi),tEnd,[],labels,opts);if(!an)continue;
     const src=an.plan||an.scenarios.slice().sort((x,y)=>Math.abs(x.entry-an.price)-Math.abs(y.entry-an.price))[0];if(!src)continue;
-    pos={dir:src.dir,entry:src.entry,sl:src.sl,tp1:src.tp1,tp2:src.tp2,kind:src.kind,withTrend:src.withTrend,t:c.t,state:an.plan?"open":"pending",tp1Hit:false};
+    pos={dir:src.dir,entry:src.entry,sl:src.sl,tp1:src.tp1,tp2:src.tp2,kind:src.kind,withTrend:src.withTrend,q:src.q.score,t:c.t,state:an.plan?"open":"pending",tp1Hit:false};
   }
   return trades}
 function summarize(trades){const n=trades.length,w=trades.filter(t=>t.r>0).length,sum=trades.reduce((a,t)=>a+t.r,0);

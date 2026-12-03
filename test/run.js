@@ -23,6 +23,7 @@ function res() { return { code: 0, body: null, headers: {}, status(c) { this.cod
       assert(d * (p.entry - p.sl) > 0 && d * (p.tp1 - p.entry) > 0 && d * (p.tp2 - p.entry) >= d * (p.tp1 - p.entry) - 1e-9, "scénario incohérent");
       assert(d === 1 ? p.entry <= a.price + 1e-9 : p.entry >= a.price - 1e-9, "entrée du mauvais côté du prix");
       assert(p.dist >= a.atr * 0.99 && p.dist <= a.atr * 3.51 && typeof p.basis === "string"); }
+    for (const p of a.scenarios.concat(a.plan ? [a.plan] : [])) { assert(p.q && p.q.max === 7 && p.q.checks.length === 7); assert.strictEqual(p.q.score, p.q.checks.filter((c) => c.ok).length); assert(typeof p.q.label === "string" && "abcd".includes(p.q.tier)); }
   }
   // garde-fou annonce : jamais de signal 10 min avant une annonce forte
   for (let s = 1; s <= 300; s++) {
@@ -62,6 +63,13 @@ function res() { return { code: 0, body: null, headers: {}, status(c) { this.cod
   let r = res(); await candles({ query: { tf: "15m" } }, r);
   assert.strictEqual(r.code, 200); assert.strictEqual(r.body.candles.length, 2); assert(r.body.candles[0].t < r.body.candles[1].t); assert.strictEqual(r.body.candles[1].open, true);
   r = res(); await candles({ query: { tf: "7m" } }, r); assert.strictEqual(r.code, 400);
+  // M3 reconstruit depuis le M1 : groupes de 3 alignés, premier groupe incomplet écarté
+  const m1 = []; for (let i = 1; i < 11; i++) m1.push({ openTime: new Date(Date.UTC(2026, 11, 3, 10, i)).toISOString(), open: 100 + i, high: 101 + i, low: 99 + i, close: 100.5 + i, isOpen: i === 10 });
+  const prevFetch = global.fetch; global.fetch = async (url) => { assert(String(url).includes("interval=1m&limit=300")); return { ok: true, json: async () => ({ bars: m1.slice().reverse() }) }; };
+  r = res(); await candles({ query: { tf: "3m" } }, r); assert.strictEqual(r.code, 200);
+  assert.deepStrictEqual(r.body.candles.map((c) => new Date(c.t).getUTCMinutes()), [3, 6, 9]);
+  assert.deepStrictEqual([r.body.candles[0].o, r.body.candles[0].h, r.body.candles[0].l, r.body.candles[0].c], [103, 106, 102, 105.5]);
+  assert.strictEqual(r.body.candles[2].open, true); global.fetch = prevFetch;
   global.fetch = async () => ({ ok: false, status: 500 }); r = res(); await candles({ query: { tf: "1h" } }, r); assert.strictEqual(r.code, 502);
 
   // /api/calendar

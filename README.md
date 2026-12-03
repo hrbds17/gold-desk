@@ -28,6 +28,12 @@ Sans ces variables, tout fonctionne sauf la lecture Claude.
 
 `npm test` vérifie le moteur et les fonctions avec des données simulées.
 
+## Réglages et score d'entrée
+
+- Bouton « Réglages » en haut : choix des unités de temps favorites (M1, M3, M5, M15, M30, H1, H4, Jour) et des lots prédéfinis. Le M3 est reconstruit à partir du M1.
+- Chaque trade proposé porte un score d'entrée sur 7 : tendance de fond, structure, prise de liquidité, zone OB/FVG, discount/premium, momentum, kill zone.
+- Sur chaque carte, le lot est modifiable et le risque en dollars est recalculé (1 lot = 100 onces).
+
 ## Journal et backtest
 
 - « Je prends ce trade » sur une carte l'ajoute à « Mes trades ». L'app suit ensuite l'entrée, le stop et les objectifs avec les bougies. Le journal est enregistré dans le navigateur : il n'est pas partagé entre tes appareils.
