@@ -46,7 +46,8 @@ h1{font-size:20px;letter-spacing:-.01em} h2{font-size:16px}
 .chip.kz{border-color:var(--gold);background:var(--gold-soft)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
 .dot.live{background:var(--up)} .dot.err{background:var(--down)} .dot.wait{background:var(--warn)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--panel)}
+.seg button{flex:none}
 .seg button{font:inherit;font-family:var(--mono);font-size:13px;padding:6px 12px;border:0;background:transparent;color:var(--muted);cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
@@ -106,7 +107,7 @@ body.lock{overflow:hidden}
 .qs.a .n,.qs.b .n{color:var(--up)} .qs.c .n{color:var(--warn)} .qs.d .n{color:var(--down)}
 .qs.a .segs i.on,.qs.b .segs i.on{background:var(--up)} .qs.c .segs i.on{background:var(--warn)} .qs.d .segs i.on{background:var(--down)}
 .qs .lb{font-weight:600;font-size:13.5px}
-.qd{margin-top:6px;font-size:13px;cursor:default}
+.qd{margin:6px 0 14px;font-size:13px;cursor:default}
 .qd summary{cursor:pointer;color:var(--muted)}
 .qd ul{list-style:none;margin:6px 0 0;padding:0}
 .qd li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:3px 0}
@@ -289,6 +290,7 @@ footer{font-size:12px;color:var(--muted);padding:2px 2px 10px}
 const $=id=>document.getElementById(id);
 const TFS={"1m":{htf:"15m",ltfL:"M1",htfL:"M15",tv:"1"},"3m":{htf:"30m",ltfL:"M3",htfL:"M30",tv:"3"},"5m":{htf:"1h",ltfL:"M5",htfL:"H1",tv:"5"},"15m":{htf:"4h",ltfL:"M15",htfL:"H4",tv:"15"},
   "30m":{htf:"4h",ltfL:"M30",htfL:"H4",tv:"30"},"1h":{htf:"1d",ltfL:"H1",htfL:"D1",tv:"60"},"4h":{htf:"1d",ltfL:"H4",htfL:"D1",tv:"240"},"1d":{htf:"1d",ltfL:"Jour",htfL:"Jour",tv:"D"}};
+const engOpts=(tf,extra)=>Object.assign({noKz:tf==="4h"||tf==="1d"},extra||{});
 const ALL_TF=Object.keys(TFS),DEF={favs:["5m","15m","1h"],lots:[0.01,0.05,0.1],lot:0.05};
 const TV_SYMBOL="OANDA:XAUUSD";
 const state={qOpen:{},sel:null,tf:"15m",ltf:[],htf:[],ltfAt:null,htfAt:0,events:[],an:null,fit:true,seq:0};
@@ -322,7 +324,7 @@ function chartTheme(){if(!chart)return;
   chart.applyOptions({layout:{background:{color:"transparent"},textColor:css("--muted"),fontFamily:"IBM Plex Mono, ui-monospace, monospace",fontSize:11},grid:{vertLines:{color:css("--line")+"55"},horzLines:{color:css("--line")+"55"}},rightPriceScale:{borderColor:css("--line")},timeScale:{borderColor:css("--line"),timeVisible:true,secondsVisible:false}});
   sC.applyOptions({upColor:css("--up"),downColor:css("--down"),wickUpColor:css("--up"),wickDownColor:css("--down"),borderVisible:false});sE20.applyOptions({color:css("--gold")});sE50.applyOptions({color:css("--muted")})}
 function initChart(){if(!window.LightweightCharts)return;
-  chart=LightweightCharts.createChart($("levels"),{autoSize:true,crosshair:{mode:0}});
+  chart=LightweightCharts.createChart($("levels"),{autoSize:true,crosshair:{mode:0},localization:{priceFormatter:p=>f2(p)}});
   sC=chart.addCandlestickSeries({priceFormat:{type:"price",precision:2,minMove:0.01}});
   sE20=chart.addLineSeries({lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   sE50=chart.addLineSeries({lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});chartTheme()}
@@ -331,7 +333,7 @@ function drawChart(){if(!chart)return;const c=state.ltf,an=state.an;
   sC.setData(c.map(x=>({time:tt(x.t),open:x.o,high:x.h,low:x.l,close:x.c})));
   sE20.setData(an?c.map((x,i)=>an.e20[i]==null?null:{time:tt(x.t),value:an.e20[i]}).filter(Boolean):[]);
   sE50.setData(an?c.map((x,i)=>an.e50[i]==null?null:{time:tt(x.t),value:an.e50[i]}).filter(Boolean):[]);
-  if(state.fit&&c.length){chart.timeScale().setVisibleLogicalRange({from:Math.max(0,c.length-75),to:c.length+32});state.fit=false}
+  if(state.fit&&c.length){chart.timeScale().setVisibleLogicalRange({from:Math.max(0,c.length-55),to:c.length+26});state.fit=false}
   lines.forEach(l=>{try{sC.removePriceLine(l)}catch(e){}});lines=[];
   const idea=selIdea();
   sC.applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(!r||!r.priceRange||!idea)return r;const lv=[idea.sl,idea.tp1,idea.tp2,idea.entry];
@@ -357,12 +359,12 @@ function placeBands(){requestAnimationFrame(placeBands);if(!chart)return;const b
 
 /* ---------- Rendu ---------- */
 function recompute(){const cfg=TFS[state.tf];
-  state.an=state.ltf.length?analyze(state.ltf,state.htf,Date.now(),state.events.filter(e=>e.exact),{ltf:cfg.ltfL,htf:cfg.htfL},{trendOnly:$("trendOnly").checked}):null;
+  state.an=state.ltf.length?analyze(state.ltf,state.htf,Date.now(),state.events.filter(e=>e.exact),{ltf:cfg.ltfL,htf:cfg.htfL},engOpts(state.tf,{trendOnly:$("trendOnly").checked})):null;
   trackTrades();
   renderQuote();renderSignal();drawChart();$("levelsMsg").hidden=state.ltf.length>0}
 function renderQuote(){const c=state.ltf;if(!c.length){$("price").textContent="—";$("chg").textContent="";return}
-  const last=c[c.length-1];$("price").textContent=f2(last.c);let ref=null;for(let i=c.length-1;i>=0;i--){if(c[i].t<=last.t-864e5){ref=c[i];break}}
-  const ch=$("chg");if(ref){const d=last.c-ref.c,pc=d/ref.c*100;ch.textContent=(d>=0?"+":"−")+f2(Math.abs(d))+"  ("+(d>=0?"+":"−")+Math.abs(pc).toFixed(2)+" %) sur 24 h";ch.className="chg "+(d>=0?"up":"down")}else ch.textContent=""}
+  const last=c[c.length-1];$("price").textContent=f2(last.c);const ref=state.ref24!=null?{c:state.ref24}:null;
+  const ch=$("chg");if(ref){const d=last.c-ref.c,pc=d/ref.c*100;ch.textContent=(d>=0?"+":"−")+f2(Math.abs(d))+"  ("+(d>=0?"+":"−")+Math.abs(pc).toFixed(2).replace(".",",")+" %) sur 24 h";ch.className="chg "+(d>=0?"up":"down")}else ch.textContent=""}
 function renderSession(){const s=sessionAt(Date.now()),e=$("session");e.textContent=s.name;e.className="chip"+(s.kz?" kz":"");
   const n=state.events.filter(x=>Date.parse(x.t)>Date.now())[0],c=$("nextEv");if(!n){c.hidden=true;return}
   const m=Math.round((Date.parse(n.t)-Date.now())/60000);c.hidden=false;c.textContent="Prochaine annonce US : "+n.title+" dans "+(m<60?m+" min":m<1440?Math.floor(m/60)+" h":Math.floor(m/1440)+" j")}
@@ -375,7 +377,7 @@ function renderSignal(){const an=state.an,pill=$("pill"),fl=$("factors"),zs=$("z
   $("sigTime").textContent=state.ltfAt?"Calculé sur les prix de "+hm(state.ltfAt):"";
   renderIdeas();
   an.factors.forEach(f=>{const li=el("li"),d=f.both?"both":f.d;
-    li.appendChild(el("span","tag "+(d===1||d==="both"?"l":d===-1?"s":"n"),d===1?"ACHAT":d===-1?"VENTE":d==="both"?"ACTIVE":"NEUTRE"));
+    li.appendChild(el("span","tag "+(d===1||d==="both"?"l":d===-1?"s":"n"),f.off?"IGNORÉ":d===1?"ACHAT":d===-1?"VENTE":d==="both"?"ACTIVE":"NEUTRE"));
     const b=el("div");b.appendChild(el("span",null,f.label));b.appendChild(el("small",null,f.detail));li.appendChild(b);fl.appendChild(li)});
   const zl=an.demand.map(z=>({z,c:"d",t:"Demande"})).concat(an.supply.map(z=>({z,c:"s",t:"Offre"})));
   if(!zl.length)zs.appendChild(el("div","small muted","Aucune zone OB / FVG non comblée à proximité."));
@@ -416,12 +418,14 @@ async function loadPrices(force){if(document.hidden&&!force)return;const seq=sta
     if(seq!==state.seq)return;state.ltf=l.candles;hist(tf,l.candles);state.ltfAt=l.fetchedAt||Date.now();if(h){state.htf=h.candles;hist(cfg.htf,h.candles);state.htfAt=Date.now()}
     feed("live","Prix "+hm(state.ltfAt));recompute()}
   catch(e){if(seq!==state.seq)return;feed("err",state.ltfAt?"Flux interrompu · dernier prix "+hm(state.ltfAt):"Prix indisponibles");if(!state.ltf.length)$("levelsMsg").textContent=e.message+" Nouvel essai automatique."}}
+/* cours d'il y a 24 h, lu sur le H1 quelle que soit l'unité affichée, pour que la variation en haut de page ne change pas d'une unité à l'autre */
+async function loadRef(){try{const j=await getJson("/api/candles?tf=1h"),lim=Date.now()-864e5;let r=null;j.candles.forEach(k=>{if(k.t+36e5<=lim)r=k});state.ref24=r?r.c:null;renderQuote()}catch(e){}}
 async function loadCalendar(){try{const j=await getJson("/api/calendar");state.events=j.events||[];renderSession();if(state.ltf.length)recompute()}catch(e){}}
 /* ---------- Journal de trades (enregistré dans ce navigateur) ---------- */
 function trades(){try{const t=JSON.parse(store.get("gd.trades")||"[]");return Array.isArray(t)?t:[]}catch(e){return[]}}
 function saveTrades(t){store.set("gd.trades",JSON.stringify(t.filter(x=>x.state!=="done").concat(t.filter(x=>x.state==="done").slice(-500)).sort((a,b)=>a.createdAt-b.createdAt)))}
 function takeTrade(s){const an=state.an;if(!an)return;const now=Date.now(),live=s.active||s.atMarket,t=trades(),ent=live?an.price:s.entry,lots=state.lot,risk=lots*Math.abs(ent-s.sl)*100;
-  t.push({id:now+"-"+Math.round(Math.random()*1e6),dir:s.dir,entry:live?an.price:s.entry,sl:s.sl,tp1:s.tp1,tp2:s.tp2,kind:s.kind||"",basis:s.basis||"",tf:TFS[state.tf].ltfL,createdAt:now,lastT:now,state:live?"open":"pending",filledT:live?now:null,tp1Hit:false,riskUsd:risk,lots:lots,score:s.q?s.q.score:null});
+  t.push({id:now+"-"+Math.round(Math.random()*1e6),dir:s.dir,entry:live?an.price:s.entry,sl:s.sl,tp1:s.tp1,tp2:s.tp2,kind:s.kind||"",basis:s.basis||"",tf:TFS[state.tf].ltfL,createdAt:now,lastT:now,state:live?"open":"pending",filledT:live?now:null,tp1Hit:false,riskUsd:risk,lots:lots,score:s.q?s.q.score:null,scoreMax:s.q?s.q.max:null});
   saveTrades(t);renderIdeas();renderTrades()}
 function trackTrades(){const t=trades();if(!t.length||!state.ltf.length){renderTrades();return}let ch=false;const c=state.ltf,last=c[c.length-1];
   t.forEach(tr=>{if(tr.state==="done")return;const before=tr.state+tr.tp1Hit;
@@ -441,7 +445,7 @@ function renderTrades(){const box=$("trList"),t=trades(),p=state.an?state.an.pri
     else{st=(tr.result==="tp2"?"Objectif 2 atteint":tr.result==="sl"?"Stop touché":"Clôturé à la main")+" · "+fR(tr.r)+fUsd(tr.r,tr);cls=tr.r>=0?"pos":"neg"}
     l1.appendChild(el("span","res "+cls,st));const ac=el("div","ac"),btn=(txt,how)=>{const b=el("button","btn sm",txt);b.type="button";b.addEventListener("click",()=>closeTrade(tr.id,how));ac.appendChild(b)};
     if(tr.state==="pending")btn("Annuler","del");else if(tr.state==="open")btn("Clôturer au prix actuel","close");else btn("Supprimer","del");l1.appendChild(ac);d.appendChild(l1);
-    d.appendChild(el("div","l2","Stop "+f2(tr.sl)+" · Obj. 1 "+f2(tr.tp1)+" · Obj. 2 "+f2(tr.tp2)+(tr.lots?" · "+tr.lots.toFixed(2).replace(".",",")+" lot":"")+(tr.score!=null?" · score "+tr.score+"/7":"")+" · "+tr.tf+" · pris le "+dt(tr.createdAt)+(tr.state==="done"?" · sorti le "+dt(tr.exitT)+" à "+f2(tr.exit):"")));return d};
+    d.appendChild(el("div","l2","Stop "+f2(tr.sl)+" · Obj. 1 "+f2(tr.tp1)+" · Obj. 2 "+f2(tr.tp2)+(tr.lots?" · "+tr.lots.toFixed(2).replace(".",",")+" lot":"")+(tr.score!=null?" · score "+tr.score+"/"+(tr.scoreMax||7):"")+" · "+tr.tf+" · pris le "+dt(tr.createdAt)+(tr.state==="done"?" · sorti le "+dt(tr.exitT)+" à "+f2(tr.exit):"")));return d};
   const hist=state.trTab==="hist";$("histBar").hidden=!hist||!done.length;
   const w=done.filter(x=>x.r>0).length,sr=done.reduce((a,x)=>a+x.r,0),su=done.reduce((a,x)=>a+x.r*(x.riskUsd||0),0);
   if(!hist){$("trSum").textContent=live.length?live.length+" trade"+(live.length>1?"s":"")+" en cours ou en attente":"";
@@ -452,7 +456,7 @@ function renderTrades(){const box=$("trList"),t=trades(),p=state.an?state.an.pri
 function setTrTab(t){state.trTab=t;$("tabLive").setAttribute("aria-selected",t==="hist"?"false":"true");$("tabHist").setAttribute("aria-selected",t==="hist"?"true":"false");renderTrades()}
 $("tabLive").addEventListener("click",()=>setTrTab("live"));$("tabHist").addEventListener("click",()=>setTrTab("hist"));$("histFilter").addEventListener("change",renderTrades);
 $("csvBtn").addEventListener("click",()=>{const n=x=>x==null?"":String(Math.round(x*100)/100).replace(".",","),d=ms=>ms?new Date(ms).toLocaleString("fr-CH"):"";
-  const rows=[["Pris le","Sens","Unité","Score sur 7","Entrée","Stop","Objectif 1","Objectif 2","Lot","Risque USD","Résultat","Sortie","Sorti le","R","Gain USD"]].concat(trades().filter(x=>x.state==="done").map(x=>[d(x.createdAt),x.dir===1?"Achat":"Vente",x.tf,x.score==null?"":String(x.score),n(x.entry),n(x.sl),n(x.tp1),n(x.tp2),n(x.lots),n(x.riskUsd),x.result==="tp2"?"Objectif 2":x.result==="sl"?"Stop":"Manuel",n(x.exit),d(x.exitT),n(x.r),n(x.r*(x.riskUsd||0))]));
+  const rows=[["Pris le","Sens","Unité","Score","Entrée","Stop","Objectif 1","Objectif 2","Lot","Risque USD","Résultat","Sortie","Sorti le","R","Gain USD"]].concat(trades().filter(x=>x.state==="done").map(x=>[d(x.createdAt),x.dir===1?"Achat":"Vente",x.tf,x.score==null?"":x.score+"/"+(x.scoreMax||7),n(x.entry),n(x.sl),n(x.tp1),n(x.tp2),n(x.lots),n(x.riskUsd),x.result==="tp2"?"Objectif 2":x.result==="sl"?"Stop":"Manuel",n(x.exit),d(x.exitT),n(x.r),n(x.r*(x.riskUsd||0))]));
   const csv="\ufeff"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="gold-desk-trades.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
 
 /* ---------- Réglages ---------- */
@@ -476,11 +480,11 @@ $("btBtn").addEventListener("click",async()=>{const out=$("btOut"),btn=$("btBtn"
     $("btNote").textContent="Calcul en cours…";await new Promise(r=>setTimeout(r,30));
     const tb=el("table","bt"),hd=el("tr");["Unité","Période testée","Variante","Trades","Gagnants","Obj. 1 touché","Total","Moyenne par trade"].forEach(x=>hd.appendChild(el("th",null,x)));tb.appendChild(hd);let total=0;const byQ={};
     SET.favs.forEach(tf=>{const cfg=TFS[tf],L=data[tf],H=data[cfg.htf];if(!L||L.length<100){const r=el("tr");[cfg.ltfL,"—","Historique encore trop court","","","","",""].forEach(x=>r.appendChild(el("td",null,x)));tb.appendChild(r);return}
-      [["Toutes les entrées",{}],["Tendance uniquement",{trendOnly:true}]].forEach((v,vi)=>{const bt=backtest(L,H,{ltf:cfg.ltfL,htf:cfg.htfL},v[1]),s=summarize(bt);total+=s.n;if(!vi)bt.forEach(x=>{const k=x.q>=6?"6 à 7":x.q>=4?"4 à 5":x.q===3?"3":"0 à 2";(byQ[k]=byQ[k]||[]).push(x)});const r=el("tr");
+      [["Toutes les entrées",{}],["Tendance uniquement",{trendOnly:true}]].forEach((v,vi)=>{const bt=backtest(L,H,{ltf:cfg.ltfL,htf:cfg.htfL},engOpts(tf,v[1])),s=summarize(bt);total+=s.n;if(!vi)bt.forEach(x=>{(byQ[x.qTier]=byQ[x.qTier]||[]).push(x)});const r=el("tr");
         const days=(L[L.length-1].t-L[80].t)/864e5;[vi?"":cfg.ltfL,vi?"":(days<1.5?Math.round(days*24)+" h":days.toFixed(1).replace(".",",")+" j"),v[0],String(s.n),s.n?Math.round(s.winRate*100)+" %":"—",s.n?Math.round(s.tp1Rate*100)+" %":"—",s.n?fR(s.sumR):"—",s.n?fR(s.avgR):"—"].forEach((x,ci)=>{const td=el("td",ci>2?"num":null,x);if(ci===6&&s.n)td.classList.add("res",s.sumR>=0?"pos":"neg");r.appendChild(td)});tb.appendChild(r)})});
     out.appendChild(tb);out.appendChild(el("h3",null,"Résultat selon le score d'entrée (toutes unités, toutes les entrées)"));
     const tq=el("table","bt"),hq=el("tr");["Score","","","Trades","Gagnants","Obj. 1 touché","Total","Moyenne par trade"].forEach(x=>hq.appendChild(el("th",null,x)));tq.appendChild(hq);
-    ["6 à 7","4 à 5","3","0 à 2"].forEach(k=>{const s=summarize(byQ[k]||[]),r=el("tr");[k+" / 7","","",String(s.n),s.n?Math.round(s.winRate*100)+" %":"—",s.n?Math.round(s.tp1Rate*100)+" %":"—",s.n?fR(s.sumR):"—",s.n?fR(s.avgR):"—"].forEach((x,ci)=>{const td=el("td",ci>2?"num":null,x);if(ci===6&&s.n)td.classList.add("res",s.sumR>=0?"pos":"neg");r.appendChild(td)});tq.appendChild(r)});out.appendChild(tq);$("btNote").textContent=total<60?"Attention : seulement "+total+" trades simulés au total. C'est trop peu pour conclure, les chiffres peuvent s'inverser d'un jour à l'autre. L'historique s'allonge à chaque ouverture de l'app, relance le test dans quelques jours.":"Lecture : « Total » additionne gains et pertes en R. Une stratégie qui tient la route garde une moyenne par trade positive sur plusieurs périodes. Un backtest passé ne garantit rien pour la suite."}
+    [["a","Très bonne entrée (6 à 7)"],["b","Bonne entrée (4 à 5)"],["c","Entrée moyenne (3)"],["d","Entrée faible (0 à 2)"]].forEach(kk=>{const s=summarize(byQ[kk[0]]||[]),r=el("tr");[kk[1],"","",String(s.n),s.n?Math.round(s.winRate*100)+" %":"—",s.n?Math.round(s.tp1Rate*100)+" %":"—",s.n?fR(s.sumR):"—",s.n?fR(s.avgR):"—"].forEach((x,ci)=>{const td=el("td",ci>2?"num":null,x);if(ci===6&&s.n)td.classList.add("res",s.sumR>=0?"pos":"neg");r.appendChild(td)});tq.appendChild(r)});out.appendChild(tq);$("btNote").textContent=total<60?"Attention : seulement "+total+" trades simulés au total. C'est trop peu pour conclure, les chiffres peuvent s'inverser d'un jour à l'autre. L'historique s'allonge à chaque ouverture de l'app, relance le test dans quelques jours.":"Lecture : « Total » additionne gains et pertes en R. Une stratégie qui tient la route garde une moyenne par trade positive sur plusieurs périodes. Un backtest passé ne garantit rien pour la suite."}
   catch(e){$("btNote").textContent="Backtest impossible : "+e.message}btn.disabled=false});
 
 /* Canal Telegram + avis de Claude sur l'impact pour l'or (mis en cache par message pour ne payer qu'une fois) */
@@ -550,7 +554,7 @@ $("aiBtn").addEventListener("click",async()=>{if(busy)return;const an=state.an,o
 $("trendOnly").checked=store.get("gd.trend")!=="0";$("trendOnly").addEventListener("change",()=>{store.set("gd.trend",$("trendOnly").checked?"1":"0");state.sel=null;recompute()});
 $("showZones").checked=store.get("gd.zones")==="1";$("showZones").addEventListener("change",()=>{store.set("gd.zones",$("showZones").checked?"1":"0");$("zones").hidden=!$("showZones").checked;drawChart()});
 initChart();placeBands();if(!chart)$("levelsMsg").textContent="La bibliothèque de graphique n'a pas pu être chargée. Le signal reste calculé.";
-tvChart();tvStatic();renderSession();setTf(state.tf);loadCalendar();loadTelegram();setInterval(loadTelegram,60000);
+tvChart();tvStatic();renderSession();setTf(state.tf);loadRef();setInterval(loadRef,3e5);loadCalendar();loadTelegram();setInterval(loadTelegram,60000);
 function setMax(on){$("tvPanel").classList.toggle("max",on);document.body.classList.toggle("lock",on);$("maxBtn").textContent=on?"Réduire":"Agrandir"}
 $("maxBtn").addEventListener("click",()=>setMax(!$("tvPanel").classList.contains("max")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")setMax(false)});

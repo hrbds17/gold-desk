@@ -58,7 +58,7 @@ function analyze(ltf,htf,now,events,labels,opts){
     {label:"EMA 20 / 50",w:1,d:e50[n-1]==null?0:e20[n-1]>e50[n-1]&&p>e20[n-1]?1:e20[n-1]<e50[n-1]&&p<e20[n-1]?-1:0,detail:e50[n-1]==null?"—":"EMA 20 à "+e20[n-1].toFixed(2)+", EMA 50 à "+e50[n-1].toFixed(2)},
     {label:"RSI 14",w:1,d:r==null?0:r>52&&r<72?1:r<48&&r>28?-1:r<=28?1:r>=72?-1:0,detail:r==null?"—":r.toFixed(1)+(r<=28?" (survente)":r>=72?" (surachat)":"")},
     {label:"MACD",w:1,d:h==null||hPrev==null?0:h>0&&h>=hPrev?1:h<0&&h<=hPrev?-1:0,detail:h==null?"—":"Histogramme "+(h>0?"positif":"négatif")+(hPrev!=null?(Math.abs(h)>=Math.abs(hPrev)?", en expansion":", en contraction"):"")},
-    {label:"Kill zone",w:1,d:0,both:ses.kz,detail:ses.name}
+    {label:"Kill zone",w:opts.noKz?0:1,d:0,both:!opts.noKz&&ses.kz,off:!!opts.noKz,detail:opts.noKz?"Non prise en compte sur cette unit\u00e9 de temps":ses.name}
   ];
   let L=0,S=0,max=0;F.forEach(f=>{max+=f.w;if(f.both){L+=f.w;S+=f.w}else if(f.d===1)L+=f.w;else if(f.d===-1)S+=f.w});
   const best=Math.max(L,S),other=Math.min(L,S),dir=L>S?1:S>L?-1:0;
@@ -89,8 +89,9 @@ function analyze(ltf,htf,now,events,labels,opts){
       {label:d===1?"Prix dans la moiti\u00e9 basse du range (discount)":"Prix dans la moiti\u00e9 haute du range (premium)",ok:pd===d},
       {label:"Momentum d'accord (au moins 2 sur 3 : EMA, RSI, MACD)",ok:mom>=2},
       {label:"Kill zone active",ok:!!ses.kz}];
-    const score=checks.filter(c=>c.ok).length;
-    return{score,max:7,tier:score>=6?"a":score>=4?"b":score===3?"c":"d",label:score>=6?"Tr\u00e8s bonne entr\u00e9e":score>=4?"Bonne entr\u00e9e":score===3?"Entr\u00e9e moyenne":score>=1?"Entr\u00e9e faible":"Entr\u00e9e tr\u00e8s faible",checks};
+    if(opts.noKz)checks.pop();
+    const score=checks.filter(c=>c.ok).length,max=checks.length,ratio=score/max;
+    return{score,max,tier:ratio>=0.85?"a":ratio>=0.55?"b":ratio>=0.42?"c":"d",label:ratio>=0.85?"Tr\u00e8s bonne entr\u00e9e":ratio>=0.55?"Bonne entr\u00e9e":ratio>=0.42?"Entr\u00e9e moyenne":score>=1?"Entr\u00e9e faible":"Entr\u00e9e tr\u00e8s faible",checks};
   }
   let plan=null;const pdir=verdict==="buy"?1:verdict==="sell"?-1:0;
   if(pdir!==0){
@@ -128,7 +129,7 @@ function backtest(ltf,htf,labels,opts){
     const tEnd=c.t+ls;while(hi<htf.length&&htf[hi].t+hs<=tEnd)hi++;
     const an=analyze(ltf.slice(Math.max(0,i-299),i+1),htf.slice(Math.max(0,hi-300),hi),tEnd,[],labels,opts);if(!an)continue;
     const src=an.plan||an.scenarios.slice().sort((x,y)=>Math.abs(x.entry-an.price)-Math.abs(y.entry-an.price))[0];if(!src)continue;
-    pos={dir:src.dir,entry:src.entry,sl:src.sl,tp1:src.tp1,tp2:src.tp2,kind:src.kind,withTrend:src.withTrend,q:src.q.score,t:c.t,state:an.plan?"open":"pending",tp1Hit:false};
+    pos={dir:src.dir,entry:src.entry,sl:src.sl,tp1:src.tp1,tp2:src.tp2,kind:src.kind,withTrend:src.withTrend,q:src.q.score,qTier:src.q.tier,t:c.t,state:an.plan?"open":"pending",tp1Hit:false};
   }
   return trades}
 function summarize(trades){const n=trades.length,w=trades.filter(t=>t.r>0).length,sum=trades.reduce((a,t)=>a+t.r,0);

@@ -23,7 +23,7 @@ function res() { return { code: 0, body: null, headers: {}, status(c) { this.cod
       assert(d * (p.entry - p.sl) > 0 && d * (p.tp1 - p.entry) > 0 && d * (p.tp2 - p.entry) >= d * (p.tp1 - p.entry) - 1e-9, "scénario incohérent");
       assert(d === 1 ? p.entry <= a.price + 1e-9 : p.entry >= a.price - 1e-9, "entrée du mauvais côté du prix");
       assert(p.dist >= a.atr * 0.99 && p.dist <= a.atr * 3.51 && typeof p.basis === "string"); }
-    for (const p of a.scenarios.concat(a.plan ? [a.plan] : [])) { assert(p.q && p.q.max === 7 && p.q.checks.length === 7); assert.strictEqual(p.q.score, p.q.checks.filter((c) => c.ok).length); assert(typeof p.q.label === "string" && "abcd".includes(p.q.tier)); }
+    for (const p of a.scenarios.concat(a.plan ? [a.plan] : [])) { assert(p.q && p.q.max === 7 && p.q.checks.length === 7);  assert.strictEqual(p.q.score, p.q.checks.filter((c) => c.ok).length); assert(typeof p.q.label === "string" && "abcd".includes(p.q.tier)); }
   }
   // garde-fou annonce : jamais de signal 10 min avant une annonce forte
   for (let s = 1; s <= 300; s++) {
@@ -37,6 +37,9 @@ function res() { return { code: 0, body: null, headers: {}, status(c) { this.cod
     const a = analyze(gen(192, 9e5, s * 7919), gen(180, 144e5, s * 104729), Date.now(), [], { ltf: "M15", htf: "H4" }, { trendOnly: true });
     if (a.bias !== 0) { for (const p of a.scenarios) assert.strictEqual(p.dir, a.bias); if (a.plan) assert.strictEqual(a.plan.dir, a.bias); }
   }
+  // H4 / Jour : kill zone ignorée, score sur 6 et total des critères réduit d'autant
+  { const a7 = analyze(gen(192, 9e5, 31), gen(180, 144e5, 37), Date.now(), [], { ltf: "H4", htf: "Jour" }), a6 = analyze(gen(192, 9e5, 31), gen(180, 144e5, 37), Date.now(), [], { ltf: "H4", htf: "Jour" }, { noKz: true });
+    assert.strictEqual(a6.max, a7.max - 1); for (const p of a6.scenarios) { assert.strictEqual(p.q.max, 6); assert.strictEqual(p.q.checks.length, 6); } }
   // suivi d'un trade
   let tr = { dir: 1, entry: 100, sl: 98, tp1: 103, tp2: 106, state: "pending", tp1Hit: false };
   stepTrade(tr, { t: 1, o: 102, h: 103, l: 101, c: 102 }); assert.strictEqual(tr.state, "pending");
