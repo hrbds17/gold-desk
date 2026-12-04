@@ -174,13 +174,6 @@ input{font:inherit;font-family:var(--mono);padding:5px 8px;border:1px solid var(
 .take input{width:74px}
 .take .rk{flex-basis:100%;font-size:13px;color:var(--muted)}
 .take .rk b{color:var(--ink);font-family:var(--mono)}
-.take .warn{flex-basis:100%;font-size:13px;font-weight:500;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:6px 8px}
-.take input:disabled{opacity:.75}
-#riskBar{margin:12px 0 2px;font-size:13px}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
-.fgrid label{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
-.fgrid input{width:110px}
-.fgrid small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .pre{font:inherit;font-family:var(--mono);font-size:12.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .pre[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold)}
 .togs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -221,18 +214,8 @@ footer{font-size:12px;color:var(--muted);padding:2px 2px 10px}
 
   <section class="panel" id="settings" hidden aria-label="Réglages">
     <div class="panel-head"><h2>Réglages</h2>
-      <div class="seg" role="tablist" aria-label="Sections des réglages"><button type="button" role="tab" id="tabTf" aria-selected="true" aria-controls="setTf">Unités de temps</button><button type="button" role="tab" id="tabRisk" aria-selected="false" aria-controls="setRisk">Risque</button><button type="button" role="tab" id="tabLots" aria-selected="false" aria-controls="setLots">Lots</button></div></div>
+      <div class="seg" role="tablist" aria-label="Sections des réglages"><button type="button" role="tab" id="tabTf" aria-selected="true" aria-controls="setTf">Unités de temps</button><button type="button" role="tab" id="tabLots" aria-selected="false" aria-controls="setLots">Lots</button></div></div>
     <div id="setTf" role="tabpanel" aria-labelledby="tabTf"><div class="small muted" style="max-width:70ch">Choisis les unités de temps favorites : elles apparaissent dans le sélecteur « Signal sur » en haut de page. Il en faut au moins une.</div><div class="togs" id="favList"></div><div class="small muted" id="favNote" style="margin-top:10px;max-width:70ch"></div></div>
-    <div id="setRisk" role="tabpanel" aria-labelledby="tabRisk" hidden>
-      <div class="small muted" style="max-width:75ch">En mode Auto, l'app calcule le lot de chaque trade à partir de ton capital et bloque les trades hors de tes limites. Le capital suit tout seul les trades terminés de « Mes trades » : le lot monte quand le compte monte, et redescend quand il baisse. En mode Manuel, tu choisis le lot toi-même, sans blocage.</div>
-      <div class="fgrid">
-        <div><label for="rkCap">Capital du compte (USD)</label><input id="rkCap" type="number" min="1" step="1" inputmode="decimal"><small id="rkCapNow"></small></div>
-        <div><label for="rkPct">Risque par trade (%)</label><input id="rkPct" type="number" min="0.5" max="15" step="0.5" inputmode="decimal"><small id="rkPctNote"></small></div>
-        <div><label for="rkOpen">Trades en même temps (max)</label><input id="rkOpen" type="number" min="1" max="5" step="1" inputmode="numeric"><small>En cours et en attente confondus.</small></div>
-        <div><label for="rkDay">Perte max par jour (%)</label><input id="rkDay" type="number" min="5" max="50" step="1" inputmode="decimal"><small>Une fois atteinte, plus de nouveau trade jusqu'au lendemain.</small></div>
-      </div>
-      <div class="row" style="margin-top:12px"><button class="btn sm" id="rkSave" type="button">Enregistrer</button><button class="btn sm" id="rkReset" type="button">Recaler le capital sur ce montant</button><span class="small muted" id="rkMsg"></span></div>
-    </div>
     <div id="setLots" role="tabpanel" aria-labelledby="tabLots" hidden><div class="small muted" style="max-width:70ch;margin-bottom:8px">Tes tailles de lot prédéfinies. Elles apparaissent en raccourcis sur chaque carte de trade, et celle « par défaut » est préremplie. Calcul du risque : 1 lot = 100 onces, soit 100 $ par dollar de mouvement.</div>
       <div id="lotList"></div>
       <div class="row" style="margin-top:10px"><label for="newLot">Ajouter un lot</label><input id="newLot" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" placeholder="0,10" style="width:90px"><button class="btn sm" id="addLot" type="button">Ajouter</button><span class="small muted" id="lotMsg"></span></div></div>
@@ -268,7 +251,6 @@ footer{font-size:12px;color:var(--muted);padding:2px 2px 10px}
         <span>Achat</span><div class="bar l"><span id="barL"></span></div><span class="num" id="scoreL">—</span>
         <span>Vente</span><div class="bar s"><span id="barS"></span></div><span class="num" id="scoreS">—</span>
       </div>
-      <div class="row" id="riskBar"><span>Gestion du risque</span><div class="seg" role="group" aria-label="Mode de gestion du risque"><button type="button" id="rmAuto" aria-pressed="true">Auto</button><button type="button" id="rmMan" aria-pressed="false">Manuel</button></div><span class="small muted" id="riskInfo"></span></div>
       <div id="ideas"></div>
       <div style="margin-top:14px">
         <div class="row">
@@ -311,15 +293,13 @@ const $=id=>document.getElementById(id);
 const TFS={"1m":{htf:"15m",ltfL:"M1",htfL:"M15",tv:"1"},"3m":{htf:"30m",ltfL:"M3",htfL:"M30",tv:"3"},"5m":{htf:"1h",ltfL:"M5",htfL:"H1",tv:"5"},"15m":{htf:"4h",ltfL:"M15",htfL:"H4",tv:"15"},
   "30m":{htf:"4h",ltfL:"M30",htfL:"H4",tv:"30"},"1h":{htf:"1d",ltfL:"H1",htfL:"D1",tv:"60"},"4h":{htf:"1d",ltfL:"H4",htfL:"D1",tv:"240"},"1d":{htf:"1d",ltfL:"Jour",htfL:"Jour",tv:"D"}};
 const engOpts=(tf,extra)=>Object.assign({noKz:tf==="4h"||tf==="1d"},extra||{});
-const ALL_TF=Object.keys(TFS),DEF={favs:["5m","15m","1h"],lots:[0.01,0.05,0.1],lot:0.05,risk:{mode:"auto",capital0:100,since:0,pct:5,maxOpen:2,dayPct:15}};
-const clamp=(v,a,b,d)=>{v=+v;return v>=a&&v<=b?v:d};
+const ALL_TF=Object.keys(TFS),DEF={favs:["5m","15m","1h"],lots:[0.01,0.05,0.1],lot:0.05};
 const TV_SYMBOL="OANDA:XAUUSD";
 const state={qOpen:{},sel:null,tf:"15m",ltf:[],htf:[],ltfAt:null,htfAt:0,events:[],an:null,fit:true,seq:0};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function loadSet(){let s={};try{s=JSON.parse(store.get("gd.set")||"{}")||{}}catch(e){}
   const favs=ALL_TF.filter(t=>Array.isArray(s.favs)&&s.favs.indexOf(t)>=0),lots=(Array.isArray(s.lots)?s.lots:[]).map(Number).filter(x=>x>=0.01&&x<=100).slice(0,8).sort((a,b)=>a-b);
-  const L=lots.length?lots:DEF.lots.slice(),r=s.risk||{},D=DEF.risk;
-  return{favs:favs.length?favs:DEF.favs.slice(),lots:L,lot:L.indexOf(+s.lot)>=0?+s.lot:L[Math.min(1,L.length-1)],risk:{mode:r.mode==="manual"?"manual":"auto",capital0:clamp(r.capital0,1,1e7,D.capital0),since:+r.since>0?+r.since:Date.now(),pct:clamp(r.pct,0.5,15,D.pct),maxOpen:Math.round(clamp(r.maxOpen,1,5,D.maxOpen)),dayPct:clamp(r.dayPct,5,50,D.dayPct)}}}
+  const L=lots.length?lots:DEF.lots.slice();return{favs:favs.length?favs:DEF.favs.slice(),lots:L,lot:L.indexOf(+s.lot)>=0?+s.lot:L[Math.min(1,L.length-1)]}}
 let SET=loadSet();const saveSet=()=>store.set("gd.set",JSON.stringify(SET));
 const fl=x=>x.toFixed(2).replace(".",",");
 state.lot=SET.lot;state.trTab="live";
@@ -404,20 +384,11 @@ function renderSignal(){const an=state.an,pill=$("pill"),fl=$("factors"),zs=$("z
   const zl=an.demand.map(z=>({z,c:"d",t:"Demande"})).concat(an.supply.map(z=>({z,c:"s",t:"Offre"})));
   if(!zl.length)zs.appendChild(el("div","small muted","Aucune zone OB / FVG non comblée à proximité."));
   zl.forEach(o=>{const d=el("div","zone "+o.c);d.appendChild(el("div",null,o.t+" · "+o.z.kind));d.appendChild(el("div","num small muted",f2(o.z.lo)+" – "+f2(o.z.hi)));zs.appendChild(d)})}
-/* ---------- Gestion du risque automatique ---------- */
-const pnlOf=t=>t.r*(t.riskUsd||0);
-function riskState(){const R=SET.risk,t=trades(),cap=Math.max(0,R.capital0+t.filter(x=>x.state==="done"&&x.exitT>=R.since).reduce((a,x)=>a+pnlOf(x),0)),d0=new Date();d0.setHours(0,0,0,0);
-  const day=t.filter(x=>x.state==="done"&&x.exitT>=d0.getTime()&&x.exitT>=R.since).reduce((a,x)=>a+pnlOf(x),0),open=t.filter(x=>x.state!=="done").length;
-  return{auto:R.mode==="auto",cap,budget:cap*R.pct/100,open,day,blockOpen:open>=R.maxOpen,blockDay:day<0&&-day>=cap*R.dayPct/100}}
-function autoLot(dist,rs){const raw=Math.floor(rs.budget/(dist*100)*100+1e-9)/100;return{lot:Math.max(0.01,Math.min(100,raw)),tooWide:raw<0.01}}
-const pct1=x=>x.toFixed(1).replace(".",",")+" %";
-function renderRiskBar(){const rs=riskState(),R=SET.risk;$("rmAuto").setAttribute("aria-pressed",rs.auto?"true":"false");$("rmMan").setAttribute("aria-pressed",rs.auto?"false":"true");
-  $("riskInfo").textContent=rs.auto?"Capital "+f2(rs.cap)+" $ · "+pct1(R.pct).replace(",0 %"," %")+" par trade, soit "+f2(rs.budget)+" $ · "+rs.open+"/"+R.maxOpen+" trade"+(R.maxOpen>1?"s":"")+" en cours"+(rs.day?" · jour "+(rs.day>=0?"+":"−")+f2(Math.abs(rs.day))+" $":""):"Tu choisis le lot, aucune limite appliquée."}
 let lotUpd=[];
 function setLot(v,from){if(!(v>=0.01&&v<=100))return;state.lot=Math.round(v*100)/100;lotUpd.forEach(f=>f(from))}
 function ideas(){const an=state.an;if(!an)return[];if(an.plan)return[Object.assign({active:true,atMarket:true,basis:"Signal validé par la confluence des critères ci-dessous"},an.plan)];return an.scenarios.map(s=>Object.assign({active:false},s))}
 function selIdea(){const l=ideas();if(!l.length)return null;return l.find(i=>i.dir===state.sel)||l.find(i=>i.dir===(state.an.L>=state.an.S?1:-1))||l[0]}
-function renderIdeas(){renderRiskBar();const rs=riskState();const box=$("ideas"),l=ideas(),cur=selIdea(),an=state.an;const foc=document.activeElement&&document.activeElement.classList.contains("lot")?document.activeElement.dataset.dir:null;box.textContent="";lotUpd=[];
+function renderIdeas(){const box=$("ideas"),l=ideas(),cur=selIdea(),an=state.an;const foc=document.activeElement&&document.activeElement.classList.contains("lot")?document.activeElement.dataset.dir:null;box.textContent="";lotUpd=[];
   l.forEach(s=>{const b=el("div","idea "+(s.dir===1?"b":"s"));b.setAttribute("role","button");b.tabIndex=0;b.setAttribute("aria-pressed",s===cur||(cur&&s.dir===cur.dir)?"true":"false");
     const hd=el("div","hd");hd.appendChild(el("span","dir",s.dir===1?"ACHAT":"VENTE"));const gap=Math.abs(s.entry-an.price);
     hd.appendChild(el("span","st"+(s.active?" on":""),s.active?"Signal actif, entrée au prix actuel":s.atMarket?"Prix déjà sur le niveau, signal pas encore validé":"En attente : le prix doit "+(s.dir===1?"redescendre":"remonter")+" de "+f2(gap)+" $"));b.appendChild(hd);
@@ -429,17 +400,12 @@ function renderIdeas(){renderRiskBar();const rs=riskState();const box=$("ideas")
     cell("sl","Stop (perte max)",s.sl,"−"+f2(s.dist)+" $");cell("tp","Objectif 1",s.tp1,"+"+f2(Math.abs(s.tp1-s.entry))+" $");cell("tp","Objectif 2",s.tp2,"+"+f2(Math.abs(s.tp2-s.entry))+" $");b.appendChild(lv);
     b.appendChild(el("div","ft","Gain visé jusqu'à "+s.rr2.toFixed(1).replace(".",",")+" fois le risque · "+s.basis));
     const tk=el("div","take"),dup=trades().some(t=>t.state!=="done"&&t.dir===s.dir&&Math.abs(t.entry-s.entry)<0.05);tk.addEventListener("click",ev=>ev.stopPropagation());
-    const lb=el("div","lotbox"),lab=el("label",null,rs.auto?"Lot auto":"Lot"),inp=document.createElement("input");inp.type="number";inp.min="0.01";inp.max="100";inp.step="0.01";inp.inputMode="decimal";inp.className="lot";inp.dataset.dir=String(s.dir);inp.id="lot"+(s.dir===1?"B":"S");lab.htmlFor=inp.id;
-    lb.appendChild(lab);lb.appendChild(inp);tk.appendChild(lb);const rk=el("div","rk"),bold=(x)=>rk.appendChild(el("b",null,x)),txt=(x)=>rk.appendChild(document.createTextNode(x));let why=null;
-    if(rs.auto){const a=autoLot(s.dist,rs),usd=a.lot*s.dist*100;s.lotAuto=a.lot;inp.value=a.lot.toFixed(2);inp.disabled=true;
-      why=rs.cap<=0?"Capital à zéro : recale-le dans Réglages, onglet Risque.":rs.blockDay?"Limite de perte du jour atteinte ("+f2(Math.abs(rs.day))+" $). Plus de nouveau trade aujourd'hui en mode Auto.":rs.blockOpen?"Déjà "+rs.open+" trade"+(rs.open>1?"s":"")+" en cours ou en attente (limite "+SET.risk.maxOpen+").":a.tooWide?"Stop trop large pour ton capital : même 0,01 lot risquerait "+pct1(s.dist*100/rs.cap*100)+" du compte (limite "+pct1(SET.risk.pct)+").":null;
-      txt("Lot calculé : ");bold(fl(a.lot));txt(" · risque ");bold(f2(usd)+" $");txt(" soit ");bold(rs.cap>0?pct1(usd/rs.cap*100):"—");txt(" du compte · gain ");bold(f2(a.lot*Math.abs(s.tp1-s.entry)*100)+" $");txt(" à l'objectif 1, ");bold(f2(a.lot*Math.abs(s.tp2-s.entry)*100)+" $");txt(" à l'objectif 2.")}
-    else{inp.value=state.lot.toFixed(2);const chips=SET.lots.map(v=>{const c=el("button","pre",fl(v));c.type="button";c.addEventListener("click",()=>setLot(v,null));lb.appendChild(c);return[v,c]});
-      const upd=from=>{if(from!==inp)inp.value=state.lot.toFixed(2);chips.forEach(x=>x[1].setAttribute("aria-pressed",Math.abs(x[0]-state.lot)<1e-9?"true":"false"));const usd=state.lot*s.dist*100;
-        rk.textContent="";txt("Avec "+fl(state.lot)+" lot : risque ");bold(f2(usd)+" $");if(rs.cap>0){txt(" soit ");bold(pct1(usd/rs.cap*100));txt(" du compte")}txt(" · gain ");bold(f2(state.lot*Math.abs(s.tp1-s.entry)*100)+" $");txt(" à l'objectif 1, ");bold(f2(state.lot*Math.abs(s.tp2-s.entry)*100)+" $");txt(" à l'objectif 2.")};
-      upd(null);lotUpd.push(upd);inp.addEventListener("input",()=>setLot(+inp.value,inp));inp.addEventListener("keydown",ev=>ev.stopPropagation())}
-    const off=dup||!!why,go=el("button","btn sm"+(off?"":" go"),dup?"Déjà dans tes trades":"Je prends ce trade");go.type="button";go.disabled=off;go.addEventListener("click",()=>takeTrade(s));tk.appendChild(go);
-    tk.appendChild(rk);if(why&&!dup)tk.appendChild(el("div","warn",why+(rs.cap>0?" Passe en Manuel pour le prendre quand même.":"")));b.appendChild(tk);
+    const lb=el("div","lotbox"),lab=el("label",null,"Lot"),inp=document.createElement("input");inp.type="number";inp.min="0.01";inp.max="100";inp.step="0.01";inp.inputMode="decimal";inp.className="lot";inp.dataset.dir=String(s.dir);inp.id="lot"+(s.dir===1?"B":"S");lab.htmlFor=inp.id;inp.value=state.lot.toFixed(2);
+    lb.appendChild(lab);lb.appendChild(inp);const chips=SET.lots.map(v=>{const c=el("button","pre",fl(v));c.type="button";c.addEventListener("click",()=>setLot(v,null));lb.appendChild(c);return[v,c]});tk.appendChild(lb);
+    const go=el("button","btn sm"+(dup?"":" go"),dup?"Déjà dans tes trades":"Je prends ce trade");go.type="button";go.disabled=dup;go.addEventListener("click",()=>takeTrade(s));tk.appendChild(go);
+    const rk=el("div","rk");tk.appendChild(rk);const upd=from=>{if(from!==inp)inp.value=state.lot.toFixed(2);chips.forEach(x=>x[1].setAttribute("aria-pressed",Math.abs(x[0]-state.lot)<1e-9?"true":"false"));
+      rk.textContent="";rk.appendChild(document.createTextNode("Avec "+fl(state.lot)+" lot : risque "));rk.appendChild(el("b",null,f2(state.lot*s.dist*100)+" $"));rk.appendChild(document.createTextNode(" si le stop saute · gain "));rk.appendChild(el("b",null,f2(state.lot*Math.abs(s.tp1-s.entry)*100)+" $"));rk.appendChild(document.createTextNode(" à l'objectif 1, "));rk.appendChild(el("b",null,f2(state.lot*Math.abs(s.tp2-s.entry)*100)+" $"));rk.appendChild(document.createTextNode(" à l'objectif 2."))};
+    upd(null);lotUpd.push(upd);inp.addEventListener("input",()=>setLot(+inp.value,inp));inp.addEventListener("keydown",ev=>ev.stopPropagation());b.appendChild(tk);
     const pick=()=>{state.sel=s.dir;renderIdeas();drawChart()};b.addEventListener("click",pick);b.addEventListener("keydown",ev=>{if(ev.target===b&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();pick()}});box.appendChild(b)});
   if(foc){const i=box.querySelector('.lot[data-dir="'+foc+'"]');if(i)i.focus()}
   $("levelsTxt").textContent=cur?(cur.dir===1?"Achat":"Vente")+" affiché : entrée "+f2(cur.entry)+", zone rouge = risque jusqu'au stop, zone verte = gain jusqu'à l'objectif 2."+(l.length>1?" Clique sur l'autre carte pour voir l'autre sens.":""):"";
@@ -460,8 +426,8 @@ async function loadCalendar(){try{const j=await getJson("/api/calendar");state.e
 /* ---------- Journal de trades (enregistré dans ce navigateur) ---------- */
 function trades(){try{const t=JSON.parse(store.get("gd.trades")||"[]");return Array.isArray(t)?t:[]}catch(e){return[]}}
 function saveTrades(t){store.set("gd.trades",JSON.stringify(t.filter(x=>x.state!=="done").concat(t.filter(x=>x.state==="done").slice(-500)).sort((a,b)=>a.createdAt-b.createdAt)))}
-function takeTrade(s){const an=state.an;if(!an)return;const now=Date.now(),live=s.active||s.atMarket,t=trades(),ent=live?an.price:s.entry,rs0=riskState(),lots=rs0.auto?autoLot(Math.abs(ent-s.sl),rs0).lot:state.lot,risk=lots*Math.abs(ent-s.sl)*100;
-  t.push({id:now+"-"+Math.round(Math.random()*1e6),dir:s.dir,entry:live?an.price:s.entry,sl:s.sl,tp1:s.tp1,tp2:s.tp2,kind:s.kind||"",basis:s.basis||"",tf:TFS[state.tf].ltfL,createdAt:now,lastT:now,state:live?"open":"pending",filledT:live?now:null,tp1Hit:false,riskUsd:risk,lots:lots,mode:rs0.auto?"auto":"manuel",score:s.q?s.q.score:null,scoreMax:s.q?s.q.max:null});
+function takeTrade(s){const an=state.an;if(!an)return;const now=Date.now(),live=s.active||s.atMarket,t=trades(),ent=live?an.price:s.entry,lots=state.lot,risk=lots*Math.abs(ent-s.sl)*100;
+  t.push({id:now+"-"+Math.round(Math.random()*1e6),dir:s.dir,entry:live?an.price:s.entry,sl:s.sl,tp1:s.tp1,tp2:s.tp2,kind:s.kind||"",basis:s.basis||"",tf:TFS[state.tf].ltfL,createdAt:now,lastT:now,state:live?"open":"pending",filledT:live?now:null,tp1Hit:false,riskUsd:risk,lots:lots,score:s.q?s.q.score:null,scoreMax:s.q?s.q.max:null});
   saveTrades(t);renderIdeas();renderTrades()}
 function trackTrades(){const t=trades();if(!t.length||!state.ltf.length){renderTrades();return}let ch=false;const c=state.ltf,last=c[c.length-1];
   t.forEach(tr=>{if(tr.state==="done")return;const before=tr.state+tr.tp1Hit;
@@ -506,18 +472,7 @@ function renderSettings(){const fv=$("favList");fv.textContent="";ALL_TF.forEach
 $("addLot").addEventListener("click",()=>{const v=Math.round(+$("newLot").value*100)/100,m=$("lotMsg");if(!(v>=0.01&&v<=100)){m.textContent="Entre un lot entre 0,01 et 100.";return}if(SET.lots.indexOf(v)>=0){m.textContent="Ce lot existe déjà.";return}if(SET.lots.length>=8){m.textContent="8 lots au maximum.";return}
   SET.lots=SET.lots.concat([v]).sort((a,b)=>a-b);saveSet();$("newLot").value="";m.textContent="";renderSettings();renderIdeas()});
 $("setBtn").addEventListener("click",()=>{const s=$("settings");s.hidden=!s.hidden;$("setBtn").setAttribute("aria-expanded",s.hidden?"false":"true");$("setBtn").textContent=s.hidden?"Réglages":"Fermer les réglages"});
-const SETTABS=[["tabTf","setTf"],["tabRisk","setRisk"],["tabLots","setLots"]];
-SETTABS.forEach(p=>$(p[0]).addEventListener("click",()=>{SETTABS.forEach(q=>{$(q[0]).setAttribute("aria-selected",q===p?"true":"false");$(q[1]).hidden=q!==p});if(p[0]==="tabRisk")renderRiskForm()}));
-function renderRiskForm(){const R=SET.risk,rs=riskState();$("rkCap").value=R.capital0;$("rkPct").value=R.pct;$("rkOpen").value=R.maxOpen;$("rkDay").value=R.dayPct;
-  $("rkCapNow").textContent="Capital suivi par l'app : "+f2(rs.cap)+" $ (capital saisi + résultats des trades terminés depuis).";
-  $("rkPctNote").textContent="Avec "+f2(rs.cap)+" $ : "+f2(rs.budget)+" $ risqués par trade. À "+pct1(R.pct)+", cinq pertes d'affilée coûtent "+Math.round((1-Math.pow(1-R.pct/100,5))*100)+" % du compte."}
-function readRisk(reset){const R=SET.risk,c=+$("rkCap").value,p=+$("rkPct").value,o=Math.round(+$("rkOpen").value),d=+$("rkDay").value,m=$("rkMsg");
-  if(!(c>=1&&c<=1e7)){m.textContent="Capital invalide.";return}if(!(p>=0.5&&p<=15)){m.textContent="Risque par trade : entre 0,5 et 15 %.";return}if(!(o>=1&&o<=5)){m.textContent="Trades en même temps : entre 1 et 5.";return}if(!(d>=5&&d<=50)){m.textContent="Perte max par jour : entre 5 et 50 %.";return}
-  if(reset||c!==R.capital0){R.capital0=c;R.since=Date.now()}R.pct=p;R.maxOpen=o;R.dayPct=d;saveSet();m.textContent=reset?"Capital recalé à "+f2(c)+" $.":"Enregistré.";renderRiskForm();renderIdeas()}
-$("rkSave").addEventListener("click",()=>readRisk(false));$("rkReset").addEventListener("click",()=>readRisk(true));
-function setRiskMode(m){SET.risk.mode=m;saveSet();renderIdeas()}
-$("rmAuto").addEventListener("click",()=>setRiskMode("auto"));$("rmMan").addEventListener("click",()=>setRiskMode("manual"));renderRiskBar();
-
+[["tabTf","setTf"],["tabLots","setLots"]].forEach(p=>$(p[0]).addEventListener("click",()=>{["tabTf","tabLots"].forEach(t=>$(t).setAttribute("aria-selected",t===p[0]?"true":"false"));$("setTf").hidden=p[1]!=="setTf";$("setLots").hidden=p[1]!=="setLots"}));
 
 /* ---------- Backtest ---------- */
 function hist(tf,c){let old=[];try{old=JSON.parse(store.get("gd.h."+tf)||"[]")}catch(e){}const m=new Map();(Array.isArray(old)?old:[]).forEach(x=>m.set(x[0],x));

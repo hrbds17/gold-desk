@@ -34,12 +34,6 @@ Sans ces variables, tout fonctionne sauf la lecture Claude.
 - Chaque trade proposé porte un score d'entrée sur 7 : tendance de fond, structure, prise de liquidité, zone OB/FVG, discount/premium, momentum, kill zone.
 - Sur chaque carte, le lot est modifiable et le risque en dollars est recalculé (1 lot = 100 onces).
 
-## Gestion du risque
-
-- Mode Auto (par défaut) : l'app calcule le lot à partir du capital et du risque par trade réglés dans Réglages → Risque, et bloque un trade si le stop est trop large pour le capital, si trop de trades sont déjà ouverts ou si la perte max du jour est atteinte. Le capital suit les résultats des trades terminés.
-- Mode Manuel : lot libre, aucune limite.
-- L'app ne passe aucun ordre : elle calcule et suit, les ordres se passent chez le broker.
-
 ## Journal et backtest
 
 - « Je prends ce trade » sur une carte l'ajoute à « Mes trades ». L'app suit ensuite l'entrée, le stop et les objectifs avec les bougies. Le journal est enregistré dans le navigateur : il n'est pas partagé entre tes appareils.
